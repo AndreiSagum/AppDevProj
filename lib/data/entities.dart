@@ -18,6 +18,7 @@ class FieldDef {
     this.max = 1000,
     this.defaultValue,
     this.options = const [],
+    this.optionLabels = const {},
     this.hint,
     this.showInTable = true,
   });
@@ -31,12 +32,22 @@ class FieldDef {
   final int max;
   final Object? defaultValue;
   final List<String> options;
+
+  /// Full names shown next to short option values, e.g. CICS -> College of Informatics and Computing Studies.
+  final Map<String, String> optionLabels;
   final String? hint;
   final bool showInTable;
 }
 
 /// College year levels.
 const List<String> kYearLevels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
+/// Colleges an instructor can belong to (stored as the short code).
+const Map<String, String> kDepartments = {
+  'CICS': 'College of Informatics and Computing Studies',
+  'CAS': 'College of Arts and Sciences',
+  'COA': 'College of Accountancy',
+};
 
 /// The degree program sections and students belong to.
 const String kDefaultProgram = 'BSIT';
@@ -74,7 +85,8 @@ enum EntityKind {
     uniqueColumns: ['name'],
     fields: [
       FieldDef('name', 'Instructor Name', required: true, hint: 'e.g. Juan Dela Cruz'),
-      FieldDef('department', 'Department', hint: 'e.g. Information Technology'),
+      FieldDef('department', 'Department',
+          kind: FieldKind.choice, defaultValue: 'CICS', options: ['CICS', 'CAS', 'COA'], optionLabels: kDepartments),
       FieldDef('specialization', 'Specialization', showInTable: false),
       FieldDef('room_id', 'Fixed Room', kind: FieldKind.room, required: true),
       FieldDef('start_time', 'Hours From', kind: FieldKind.time, required: true, defaultValue: '07:30'),

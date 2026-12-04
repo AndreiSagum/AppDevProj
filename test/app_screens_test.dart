@@ -10,7 +10,7 @@ void main() {
 
   setUp(() async {
     repo = Repository(MemoryBackend());
-    await repo.seedIfEmpty();
+    await repo.seedIfEmpty(withPeople: true);
   });
 
 
@@ -20,6 +20,27 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
     await tester.pump(const Duration(milliseconds: 300));
   }
+
+  testWidgets('every screen renders before any instructors or students are entered', (tester) async {
+    tester.view.physicalSize = const Size(1500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final starter = Repository(MemoryBackend());
+    await tester.runAsync(starter.seedIfEmpty);
+
+    await tester.pumpWidget(SchedulingApp(repo: starter));
+    await settle(tester);
+    Nav nav() => AppScope.of(tester.element(find.byType(Scaffold).first)).nav;
+    for (final page in AppPage.values) {
+      nav().go(page);
+      await settle(tester);
+      final error = tester.takeException();
+      expect(error, isNull, reason: '${page.name}: ${error is FlutterError ? error.toStringDeep() : error}');
+    }
+    nav().go(AppPage.teacherSlots);
+    await settle(tester);
+    expect(find.textContaining('Add an instructor on the Instructors page first'), findsOneWidget);
+  });
 
   testWidgets('every screen renders', (tester) async {
     tester.view.physicalSize = const Size(1500, 1000);

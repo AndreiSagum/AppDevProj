@@ -33,13 +33,16 @@ class _DashboardPageState extends State<DashboardPage> with RepoListener<Dashboa
         repo.refresh();
       case 'reset':
         if (await confirmDialog(context,
-            title: 'Reload sample data',
+            title: 'Reload starter data',
             message: 'This deletes ALL current records (subjects, instructors, rooms, sections, students, '
-                'schedules and picked classes) and loads the sample data again. This cannot be undone.',
-            confirmText: 'Reload sample data')) {
+                'schedules and picked classes) and loads the starter data again: the BSIT subjects, rooms '
+                'and sections. Instructors and students are left for you to enter. This cannot be undone.',
+            confirmText: 'Reload starter data')) {
           try {
             await repo.resetData();
-            if (mounted) showMessage(context, 'Sample data loaded.', success: true);
+            if (mounted) {
+              showMessage(context, 'Starter data loaded. Add your instructors and students next.', success: true);
+            }
           } on RepoException catch (e) {
             if (mounted) showMessage(context, e.message);
           }
@@ -86,7 +89,7 @@ class _DashboardPageState extends State<DashboardPage> with RepoListener<Dashboa
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'refresh', child: Text('Refresh')),
             PopupMenuItem(value: 'about', child: Text('Where is my data?')),
-            PopupMenuItem(value: 'reset', child: Text('Reload sample data…')),
+            PopupMenuItem(value: 'reset', child: Text('Reload starter data…')),
             PopupMenuItem(value: 'empty', child: Text('Delete all data…')),
           ],
           child: const Padding(

@@ -20,11 +20,12 @@ flutter pub get
 flutter run -d chrome      # or: -d windows, or an Android device
 ```
 
-When the app finds the database empty, it fills it with sample BSIT 1st-semester data: 18 curriculum subjects, 9
-instructors (each with a fixed room and working hours), 6 block sections (BSIT 1-A to 4-A) and 6 students. The
-sections have taken their classes without clashes, and each instructor still has one open class. On Saturday,
-BSIT 1-A took PE 1 and NSTP 1 at overlapping times on purpose, so the conflict module has something to show.
-**Dashboard → Data** refreshes, shows which database is used, reloads the sample data, or deletes everything.
+When the app finds the database empty, it loads the BSIT **starter data**: 18 1st-semester curriculum subjects, 9
+rooms (computer labs, lecture rooms, gym, AVR) and 6 block sections (BSIT 1-A to 4-A). **People are entered by you**:
+add your instructors (fixed room and working hours) on the Instructors page and your students on the Students page,
+then build each instructor's time slots on Instructor Schedules and assign them to sections on Schedules.
+**Dashboard → Data** refreshes, shows which database is used, reloads the starter data, or deletes everything.
+(The tests use a fuller demo set with fictional instructors and students: `insertSampleData(withPeople: true)`.)
 
 Other commands:
 
@@ -60,7 +61,7 @@ Each instructor has a **fixed room** and **fixed working hours** (Instructors pa
 slots, set on **Instructor Schedules**. Slot times aren't typed in: you pick one of the college periods (in
 `lib/utils/time.dart`) that falls inside the instructor's hours — a **1.5-hour lecture** period (7:30–9:00, 9:00–10:30,
 … 6:00–7:30 PM) or a **3-hour laboratory** block (7:30–10:30, 10:30–1:30, 1:30–4:30, 4:30–7:30). Days can be picked one
-by one (M T W Th F S) or as a pattern (**MW**, **TTh**, **MWF**), and one slot is added per day. In the sample data,
+by one (M T W Th F S) or as a pattern (**MW**, **TTh**, **MWF**), and one slot is added per day. Typically,
 lecture-only subjects meet MW or TTh, and subjects with a lab unit meet once for lecture and once for a 3-hour lab.
 Hours can't be shortened past an existing slot. A slot that would put the instructor in two places at once
 (instructor conflict) or put two instructors in the same room at once (room conflict) is refused, as is moving an
@@ -105,14 +106,14 @@ Day, Start Time, End Time.
 
 `schema.sql` upgrades a database made by the earlier (high-school) version in place: it renames `grade_level` to
 `year_level` and `units` to `lec_units`, and adds `program`, `lab_units` and the subject `year_level`. To swap the old
-sample records for the BSIT ones, use **Dashboard → Data → reload the sample data** (this deletes the current records).
+records for the BSIT starter data, use **Dashboard → Data → Reload starter data** (this deletes the current records).
 A database created before instructors had fixed schedules needs `supabase/reset.sql` (deletes all data) and then
-`supabase/schema.sql`; the app reloads the sample data on its next start.
+`supabase/schema.sql`; the app reloads the starter data on its next start.
 
 ## Project layout
 
 ```
-lib/main.dart                 Connects to Supabase, loads sample data into an empty database, starts the app
+lib/main.dart                 Connects to Supabase, loads the starter data into an empty database, starts the app
 lib/app.dart                  App shell: theme, sidebar navigation, page routing
 lib/config.dart               Supabase project URL and publishable key
 lib/data/backend.dart         Storage interface, plus an in-memory version used by the tests
@@ -121,7 +122,7 @@ supabase/schema.sql           Tables, indexes, view, access policies — run onc
 lib/data/entities.dart        Field definitions for the record types (drives validation and forms)
 lib/data/models.dart          Data classes
 lib/data/repository.dart      All database access: CRUD, search, conflicts, picking, settings
-lib/data/seed.dart            Sample data
+lib/data/seed.dart            Starter data (subjects, rooms, sections) and the demo people used by the tests
 lib/logic/conflicts.dart      Conflict detection module (pure Dart)
 lib/logic/enrollment.dart     Student picking rules (pure Dart)
 lib/reports/                  Report content, PDF layout and preview

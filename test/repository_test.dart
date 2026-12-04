@@ -11,7 +11,7 @@ void main() {
 
   setUp(() async {
     repo = Repository(MemoryBackend());
-    await repo.seedIfEmpty();
+    await repo.seedIfEmpty(withPeople: true);
   });
 
   Future<int> idOf(EntityKind kind, String column, String value) async =>
@@ -143,6 +143,16 @@ void main() {
     );
     await expectLater(repo.saveRecord(EntityKind.teachers, null, {'name': '  '}), repoError('required'));
     await expectLater(repo.saveRecord(EntityKind.teachers, null, {'name': 'No Room'}), repoError('Fixed Room is required'));
+    // Department is one of the colleges (CICS, CAS, COA); new instructors default to CICS.
+    final cl1 = await idOf(EntityKind.rooms, 'room_number', 'CL 1');
+    await expectLater(
+      repo.saveRecord(EntityKind.teachers, null, {'name': 'X', 'room_id': '$cl1', 'department': 'Nursing'}),
+      repoError('Department must be one of: CICS, CAS, COA'),
+    );
+    await repo.saveRecord(EntityKind.teachers, null, {'name': 'Accountancy Instructor', 'room_id': '$cl1', 'department': 'coa'});
+    await repo.saveRecord(EntityKind.teachers, null, {'name': 'Default Instructor', 'room_id': '$cl1'});
+    final depts = {for (final t in await repo.teachers()) t.name: t.department};
+    expect([depts['Accountancy Instructor'], depts['Default Instructor']], ['COA', 'CICS']);
     await expectLater(
       repo.saveRecord(EntityKind.sections, null, {'program': 'bsit', 'year_level': '1st Year', 'name': 'a'}),
       repoError('already exists'),
@@ -238,6 +248,36 @@ void main() {
     evaluateOffering(offer, [picked(24)]);
     expect(offer.status, PickStatus.blocked);
     expect(offer.reason, contains('$kMaxUnitLoad-unit load'));
+  });
+
+  test('the starter data has no people: instructors and students are entered by the user', () async {
+    await repo.resetData();
+    final stats = await repo.stats();
+    expect([stats.subjects, stats.rooms, stats.sections], [18, 9, 6]);
+    expect([stats.teachers, stats.students, stats.schedules], everyElement(0));
+    expect(await repo.teacherSlots(), isEmpty);
+
+    // The user adds an instructor and a student, then builds a class from scratch.
+    final cl1 = await idOf(EntityKind.rooms, 'room_number', 'CL 1');
+    await repo.saveRecord(EntityKind.teachers, null,
+        {'name': 'My Instructor', 'room_id': '$cl1', 'start_time': '07:30', 'end_time': '16:30'});
+    final teacher = await idOf(EntityKind.teachers, 'name', 'My Instructor');
+    await repo.saveSlots(SlotInput(
+      teacherId: teacher,
+      subjectId: await idOf(EntityKind.subjects, 'code', 'CC 102'),
+      days: kDayPatterns['TTh']!,
+      startTime: '09:00',
+      endTime: '10:30',
+    ));
+    final slots = await repo.teacherSlots(teacherId: teacher);
+    await repo.saveSchedule(slotIds: [for (final s in slots) s.id], sectionId: await sectionId('BSIT 1-A'));
+    await repo.saveRecord(EntityKind.students, null,
+        {'student_no': '2026-00001', 'name': 'My Student', 'program': 'BSIT', 'year_level': '1st Year'});
+    final student = await idOf(EntityKind.students, 'name', 'My Student');
+    final offer = (await repo.offerings(studentId: student, yearLevel: '1st Year')).single;
+    expect(meetingSummary(offer.meetings), ['TTh · 9:00 AM – 10:30 AM · Room CL 1']);
+    await repo.pickClass(student, offer);
+    expect((await repo.studentSchedule(student)).units, 3);
   });
 
   test('reset to empty clears every table', () async {

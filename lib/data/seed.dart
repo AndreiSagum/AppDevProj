@@ -21,15 +21,20 @@ Future<void> clearAllData(Backend db) async {
 
 typedef _Period = (String, String);
 
-/// Sample BSIT data for the 1st semester (all names are fictional).
+/// Sample BSIT data for the 1st semester.
 ///
-/// Every instructor has a fixed room, fixed working hours and a weekly schedule of slots.
+/// The app loads only the starter records: the BSIT subjects, the rooms and the block sections.
+/// People (instructors and students) are entered by the user, so instructor schedules, classes
+/// and picks start empty. [withPeople] also adds fictional instructors and students with a full
+/// timetable; the tests use it.
+///
+/// With [withPeople]: every instructor has a fixed room, fixed working hours and a weekly schedule of slots.
 /// Lecture-only subjects meet twice a week (MW or TTh) for 1.5 hours; subjects with a
 /// laboratory meet once for a 1.5-hour lecture and once for a 3-hour lab. The block sections
 /// (BSIT 1-A ... 4-A) have taken their slots without clashes, and every instructor still has one
 /// open class for another section. On Saturday, BSIT 1-A took PE 1 and NSTP 1 at overlapping
 /// times, so the conflict module has a section conflict to show.
-Future<void> insertSampleData(Backend db) async {
+Future<void> insertSampleData(Backend db, {bool withPeople = false}) async {
   Future<List<int>> insertAll(String table, List<String> cols, List<List<Object>> rows) =>
       db.insert(table, [for (final r in rows) {for (var i = 0; i < cols.length; i++) cols[i]: r[i]}]);
 
@@ -75,35 +80,6 @@ Future<void> insertSampleData(Backend db) async {
   final roomIds = await insertAll('rooms', ['room_number', 'building', 'room_type', 'capacity'], roomRows);
   final room = {for (var i = 0; i < roomRows.length; i++) roomRows[i][0] as String: roomIds[i]};
 
-  // Instructors: fixed room, fixed working hours and the subjects they handle.
-  const teacherRows = [
-    (name: 'Ricardo Dela Cruz', dept: 'Information Technology', spec: 'Programming', room: 'CL 1',
-        from: '07:30', to: '16:30', subjects: ['CC 102', 'IT 311']),
-    (name: 'Angela Bautista', dept: 'Information Technology', spec: 'Information Systems', room: 'CL 2',
-        from: '07:30', to: '16:30', subjects: ['CC 101', 'CC 105']),
-    (name: 'Marvin Soriano', dept: 'Information Technology', spec: 'Algorithms', room: 'CL 3',
-        from: '09:00', to: '18:00', subjects: ['CC 104', 'IT 312']),
-    (name: 'Kristine Villareal', dept: 'Information Technology', spec: 'Networking and Security', room: 'CL 4',
-        from: '10:30', to: '19:30', subjects: ['IT 212', 'IT 313', 'IT 412']),
-    (name: 'Jerome Pascual', dept: 'Mathematics', spec: 'Discrete Mathematics', room: 'IT 201',
-        from: '07:30', to: '16:30', subjects: ['GE 4', 'IT 211', 'IT 314']),
-    (name: 'Dennis Navarro', dept: 'Information Technology', spec: 'Research', room: 'IT 202',
-        from: '09:00', to: '18:00', subjects: ['IT 411']),
-    (name: 'Patricia Gomez', dept: 'General Education', spec: 'Communication and Ethics', room: 'GE 101',
-        from: '07:30', to: '16:30', subjects: ['GE 5', 'GE 8', 'IT 413']),
-    (name: 'Lea Ramirez', dept: 'Physical Education', spec: 'Physical Fitness', room: 'GYM',
-        from: '07:30', to: '12:00', subjects: ['PE 1']),
-    (name: 'Noel Castro', dept: 'NSTP', spec: 'Civic Welfare Training Service', room: 'AVR',
-        from: '07:30', to: '16:30', subjects: ['NSTP 1']),
-  ];
-  final teacherIds = await insertAll('teachers', ['name', 'department', 'specialization', 'room_id', 'start_time', 'end_time'], [
-    for (final t in teacherRows) [t.name, t.dept, t.spec, room[t.room]!, t.from, t.to],
-  ]);
-  final teacherOf = <String, int>{
-    for (var i = 0; i < teacherRows.length; i++)
-      for (final code in teacherRows[i].subjects) code: i,
-  };
-
   // Block sections and the subjects each one takes on weekdays (PE 1 / NSTP 1 are on Saturday).
   const sectionRows = [
     ('1st Year', 'A', ['CC 101', 'CC 102', 'GE 4', 'GE 5']),
@@ -116,6 +92,38 @@ Future<void> insertSampleData(Backend db) async {
   final sectionIds = await insertAll('sections', ['program', 'year_level', 'name'], [
     for (final s in sectionRows) ['BSIT', s.$1, s.$2],
   ]);
+
+  // Instructors and students are entered by the user.
+  if (!withPeople) return;
+
+  // Instructors: fixed room, fixed working hours and the subjects they handle.
+  const teacherRows = [
+    (name: 'Ricardo Dela Cruz', dept: 'CICS', spec: 'Programming', room: 'CL 1',
+        from: '07:30', to: '16:30', subjects: ['CC 102', 'IT 311']),
+    (name: 'Angela Bautista', dept: 'CICS', spec: 'Information Systems', room: 'CL 2',
+        from: '07:30', to: '16:30', subjects: ['CC 101', 'CC 105']),
+    (name: 'Marvin Soriano', dept: 'CICS', spec: 'Algorithms', room: 'CL 3',
+        from: '09:00', to: '18:00', subjects: ['CC 104', 'IT 312']),
+    (name: 'Kristine Villareal', dept: 'CICS', spec: 'Networking and Security', room: 'CL 4',
+        from: '10:30', to: '19:30', subjects: ['IT 212', 'IT 313', 'IT 412']),
+    (name: 'Jerome Pascual', dept: 'CAS', spec: 'Discrete Mathematics', room: 'IT 201',
+        from: '07:30', to: '16:30', subjects: ['GE 4', 'IT 211', 'IT 314']),
+    (name: 'Dennis Navarro', dept: 'CICS', spec: 'Research', room: 'IT 202',
+        from: '09:00', to: '18:00', subjects: ['IT 411']),
+    (name: 'Patricia Gomez', dept: 'CAS', spec: 'Communication and Ethics', room: 'GE 101',
+        from: '07:30', to: '16:30', subjects: ['GE 5', 'GE 8', 'IT 413']),
+    (name: 'Lea Ramirez', dept: 'CAS', spec: 'Physical Fitness', room: 'GYM',
+        from: '07:30', to: '12:00', subjects: ['PE 1']),
+    (name: 'Noel Castro', dept: 'CAS', spec: 'Civic Welfare Training Service', room: 'AVR',
+        from: '07:30', to: '16:30', subjects: ['NSTP 1']),
+  ];
+  final teacherIds = await insertAll('teachers', ['name', 'department', 'specialization', 'room_id', 'start_time', 'end_time'], [
+    for (final t in teacherRows) [t.name, t.dept, t.spec, room[t.room]!, t.from, t.to],
+  ]);
+  final teacherOf = <String, int>{
+    for (var i = 0; i < teacherRows.length; i++)
+      for (final code in teacherRows[i].subjects) code: i,
+  };
 
   // Instructors' fixed slots. `section` is the index of the section that took it (null = open).
   final slots = <({String code, String day, String start, String end, int? section})>[];

@@ -364,7 +364,16 @@ class Repository extends ChangeNotifier {
         final v = raw?.toString().trim() ?? '';
         if (f.required && v.isEmpty) errors.add('${f.label} is required.');
         if (v.length > f.maxLength) errors.add('${f.label} must be at most ${f.maxLength} characters.');
-        out[f.key] = v.isEmpty ? (f.defaultValue ?? '') : v;
+        var value = v.isEmpty ? '${f.defaultValue ?? ''}' : v;
+        if (f.kind == FieldKind.choice && f.options.isNotEmpty && value.isNotEmpty) {
+          final match = f.options.where((o) => o.toLowerCase() == value.toLowerCase()).firstOrNull;
+          if (match == null) {
+            errors.add('${f.label} must be one of: ${f.options.join(', ')}.');
+          } else {
+            value = match;
+          }
+        }
+        out[f.key] = value;
       }
     }
     // Working hours: "to" must be later than "from".
@@ -767,21 +776,22 @@ class Repository extends ChangeNotifier {
     _cache = null; // no reload needed on screen; the next read picks it up
   }
 
-  /// Loads the sample data when every table is empty. Returns true if it did.
-  Future<bool> seedIfEmpty() async {
+  /// Loads the starter data (subjects, rooms, sections; [withPeople] adds sample instructors and
+  /// students) when every table is empty. Returns true if it did.
+  Future<bool> seedIfEmpty({bool withPeople = false}) async {
     final d = await _data(fresh: true);
     if (kDataTables.any((t) => d.tables[t]!.isNotEmpty)) return false;
-    await _write(() => insertSampleData(backend));
+    await _write(() => insertSampleData(backend, withPeople: withPeople));
     _changed();
     return true;
   }
 
-  /// Wipes all records; reloads the sample data unless [empty].
-  Future<void> resetData({bool empty = false}) async {
+  /// Wipes all records; reloads the starter data unless [empty].
+  Future<void> resetData({bool empty = false, bool withPeople = false}) async {
     try {
       await _write(() async {
         await clearAllData(backend);
-        if (!empty) await insertSampleData(backend);
+        if (!empty) await insertSampleData(backend, withPeople: withPeople);
       });
     } finally {
       _changed(); // show whatever is there now, even after a failure part-way

@@ -217,7 +217,10 @@ class _RecordFormDialogState extends State<_RecordFormDialog> {
   late final Map<String, String> choice = {
     for (final f in widget.kind.fields)
       if (f.kind == FieldKind.choice)
-        f.key: '${widget.row?[f.key] ?? f.defaultValue ?? f.options.first}'
+        f.key: switch ('${widget.row?[f.key] ?? ''}') {
+          '' => '${f.defaultValue ?? f.options.first}',
+          final v => v,
+        }
       else if (f.kind == FieldKind.room)
         f.key: '${widget.row?[f.key] ?? ''}'
       else if (f.kind == FieldKind.time)
@@ -329,7 +332,14 @@ class _RecordFormDialogState extends State<_RecordFormDialog> {
         return DropdownButtonFormField<String>(
           initialValue: current,
           decoration: InputDecoration(labelText: label),
-          items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o))],
+          isExpanded: true,
+          items: [
+            for (final o in options)
+              DropdownMenuItem(
+                value: o,
+                child: Text(f.optionLabels[o] == null ? o : '$o – ${f.optionLabels[o]}', overflow: TextOverflow.ellipsis),
+              ),
+          ],
           onChanged: (v) => choice[f.key] = v ?? current,
         );
       case FieldKind.integer:

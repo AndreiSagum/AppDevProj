@@ -9,7 +9,7 @@ import 'package:pdf/pdf.dart';
 void main() {
   test('every report type renders to a PDF', () async {
     final repo = Repository(MemoryBackend());
-    await repo.seedIfEmpty();
+    await repo.seedIfEmpty(withPeople: true);
 
     final teacher = (await repo.teachers()).firstWhere((t) => t.name == 'Lea Ramirez'); // has a conflict
     final room = (await repo.rooms()).first;
